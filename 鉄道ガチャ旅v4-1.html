@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>鉄道ガチャ旅</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0f1e;
+  --panel: #111827;
+  --border: #1e3a5f;
+  --accent: #00c6ff;
+  --accent2: #ff6b35;
+  --text: #e8f4fd;
+  --muted: #4a6fa5;
+  --card-bg: #0d1f3c;
+  --success: #00ff88;
+  --danger: #ff4444;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    repeating-linear-gradient(90deg, transparent, transparent 60px, rgba(0,198,255,0.025) 60px, rgba(0,198,255,0.025) 61px),
+    repeating-linear-gradient(0deg, transparent, transparent 60px, rgba(0,198,255,0.025) 60px, rgba(0,198,255,0.025) 61px);
+  pointer-events: none; z-index: 0;
+}
+.app { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding-bottom: 80px; }
+
+header {
+  background: linear-gradient(135deg, #0a0f1e, #0d1f3c);
+  border-bottom: 2px solid var(--accent);
+  padding: 14px 18px;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 4px 20px rgba(0,198,255,0.2);
+  position: sticky; top: 0; z-index: 100;
+}
+.logo-icon {
+  width: 34px; height: 34px; background: var(--accent); border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
+  box-shadow: 0 0 12px rgba(0,198,255,0.5); flex-shrink: 0;
+}
+header h1 { font-size: 17px; font-weight: 900; letter-spacing: 0.05em; }
+header h1 span { color: var(--accent); }
+.header-badge {
+  margin-left: auto;
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 20px; padding: 4px 12px;
+  font-size: 12px; font-family: 'Share Tech Mono', monospace; color: var(--accent);
+}
+
+.tabs {
+  display: flex; background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 62px; z-index: 99;
+}
+.tab {
+  flex: 1; padding: 10px 4px; text-align: center;
+  font-size: 11px; font-weight: 700; color: var(--muted);
+  cursor: pointer; transition: all 0.2s;
+  border-bottom: 2px solid transparent; letter-spacing: 0.04em;
+}
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(0,198,255,0.05); }
+.tab-icon { font-size: 15px; display: block; margin-bottom: 2px; }
+
+.page { display: none; padding: 16px; }
+.page.active { display: block; }
+
+/* ===== HOME ===== */
+.section-title {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.15em;
+  color: var(--muted); text-transform: uppercase; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.cards-grid { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+
+.mission-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px; position: relative; overflow: hidden;
+  transition: transform 0.15s;
+}
+.mission-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: linear-gradient(180deg, var(--accent), var(--accent2));
+}
+.mission-card.navigating::before { background: var(--success); }
+.mission-card.navigating { border-color: rgba(0,255,136,0.3); box-shadow: 0 0 16px rgba(0,255,136,0.1); }
+
+.card-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.card-pref {
+  background: rgba(0,198,255,0.12); border: 1px solid rgba(0,198,255,0.3);
+  border-radius: 5px; padding: 3px 7px; font-size: 10px; color: var(--accent);
+  font-weight: 700; white-space: nowrap; flex-shrink: 0; margin-top: 2px;
+}
+.card-station { font-size: 20px; font-weight: 900; line-height: 1.2; flex: 1; }
+.card-station small { display: block; font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+.card-dismiss {
+  background: rgba(255,68,68,0.12); border: 1px solid rgba(255,68,68,0.25);
+  color: var(--danger); border-radius: 6px; width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; cursor: pointer; flex-shrink: 0;
+}
+.card-bottom { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card-expires { font-size: 10px; color: var(--muted); margin-left: auto; }
+.nav-btn {
+  background: linear-gradient(135deg, #003d6b, #005a9e);
+  border: 1px solid var(--accent); color: var(--accent);
+  border-radius: 7px; padding: 5px 12px; font-size: 11px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; letter-spacing: 0.04em;
+}
+.nav-btn:hover { background: var(--accent); color: var(--bg); }
+.clear-badge {
+  background: var(--success); color: #000; border-radius: 20px;
+  padding: 4px 10px; font-size: 10px; font-weight: 700;
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+
+.empty-state { text-align: center; padding: 50px 20px; color: var(--muted); }
+.empty-state .ei { font-size: 44px; margin-bottom: 12px; opacity: 0.4; }
+.empty-state p { font-size: 13px; line-height: 1.8; }
+
+/* ===== GACHA ===== */
+.pref-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 20px; }
+.region-group {}
+.region-label {
+  font-size: 10px; letter-spacing: 0.12em; color: var(--muted);
+  padding: 10px 4px 6px; font-weight: 700; text-transform: uppercase;
+}
+.pref-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 4px; }
+.pref-btn {
+  background: var(--panel); border: 1px solid var(--border);
+  color: var(--text); border-radius: 8px; padding: 9px 3px;
+  font-size: 12px; font-weight: 700; cursor: pointer;
+  transition: all 0.15s; text-align: center; line-height: 1.2;
+}
+.pref-btn:hover { border-color: var(--muted); }
+.pref-btn.selected {
+  background: rgba(0,198,255,0.15); border-color: var(--accent); color: var(--accent);
+  box-shadow: 0 0 10px rgba(0,198,255,0.2);
+}
+
+.capacity-bar {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 14px;
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 14px; font-size: 12px;
+}
+.cap-label { color: var(--muted); font-size: 11px; }
+.cap-dots { display: flex; gap: 5px; margin-left: auto; }
+.cap-dot { width: 11px; height: 11px; border-radius: 3px; background: var(--border); transition: background 0.3s; }
+.cap-dot.filled { background: var(--accent); box-shadow: 0 0 5px rgba(0,198,255,0.5); }
+
+.gacha-btn {
+  width: 100%; padding: 16px;
+  background: linear-gradient(135deg, #003d6b 0%, #0066cc 50%, #003d6b 100%);
+  border: 2px solid var(--accent); color: var(--accent);
+  border-radius: 12px; font-size: 17px; font-weight: 900;
+  letter-spacing: 0.08em; cursor: pointer; transition: all 0.3s;
+  box-shadow: 0 0 20px rgba(0,198,255,0.25); position: relative; overflow: hidden;
+  margin-bottom: 10px;
+}
+.gacha-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 28px rgba(0,198,255,0.4); }
+.gacha-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+.gacha-hint { font-size: 11px; color: var(--muted); text-align: center; }
+
+/* ===== MAP ===== */
+.gps-status {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; margin-bottom: 12px;
+}
+.gps-status.active { background: rgba(0,255,136,0.1); border: 1px solid rgba(0,255,136,0.3); color: var(--success); }
+.gps-status.inactive { background: rgba(255,107,53,0.1); border: 1px solid rgba(255,107,53,0.3); color: var(--accent2); }
+.pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: pd 1.5s infinite; }
+@keyframes pd { 0%{box-shadow:0 0 0 0 rgba(0,255,136,0.6)} 70%{box-shadow:0 0 0 8px rgba(0,255,136,0)} 100%{box-shadow:0 0 0 0 rgba(0,255,136,0)} }
+
+.gps-info { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+.gps-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.gps-row:last-child { border-bottom: none; }
+.gps-label { font-size: 11px; color: var(--muted); }
+.gps-value { font-family: 'Share Tech Mono', monospace; font-size: 13px; color: var(--text); font-weight: 700; }
+.gps-value.accent { color: var(--accent); }
+.gps-value.near { color: var(--success); }
+.gps-value.far { color: var(--accent2); }
+
+.dist-bar-wrap { margin-bottom: 12px; }
+.dist-bar-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.dist-bar-bg { background: var(--panel); border: 1px solid var(--border); border-radius: 4px; height: 8px; overflow: hidden; }
+.dist-bar-fill { height: 100%; background: linear-gradient(90deg, var(--success), var(--accent)); border-radius: 4px; transition: width 0.5s; width: 0%; }
+
+.gps-btn {
+  width: 100%; padding: 13px; background: var(--panel); border: 1px solid var(--border);
+  color: var(--text); border-radius: 10px; font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; letter-spacing: 0.04em; margin-bottom: 8px;
+}
+.gps-btn.primary { background: linear-gradient(135deg, #003d6b, #0066cc); border-color: var(--accent); color: var(--accent); }
+
+.select-mission-hint { text-align: center; color: var(--muted); font-size: 13px; padding: 50px 20px; line-height: 2; }
+
+/* ===== ZUKAN ===== */
+.zukan-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.stat-box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 6px; text-align: center; }
+.stat-num { font-family: 'Share Tech Mono', monospace; font-size: 22px; font-weight: 700; color: var(--accent); line-height: 1; margin-bottom: 4px; }
+.stat-label { font-size: 10px; color: var(--muted); }
+
+.pref-grid-zukan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px; }
+.pref-chip {
+  background: var(--panel); border: 1px solid var(--border);
+  color: var(--muted); border-radius: 8px; padding: 8px 3px;
+  font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.15s; text-align: center;
+}
+.pref-chip.active { background: rgba(0,198,255,0.12); border-color: var(--accent); color: var(--accent); }
+.pref-chip .chip-count { font-size: 9px; color: var(--muted); display: block; margin-top: 2px; font-family: 'Share Tech Mono', monospace; }
+.pref-chip.active .chip-count { color: var(--accent); }
+
+/* 図鑑詳細画面 */
+.zukan-detail { display: none; }
+.back-btn {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--panel); border: 1px solid var(--border);
+  color: var(--text); border-radius: 8px; padding: 10px 14px;
+  font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 14px; width: 100%;
+}
+.zukan-detail-title { font-size: 18px; font-weight: 900; margin-bottom: 4px; }
+.zukan-detail-sub { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+.zukan-list { display: flex; flex-direction: column; gap: 7px; }
+.zukan-item {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 9px; padding: 11px 13px;
+  display: flex; align-items: center; gap: 10px;
+}
+.zukan-item.cleared { border-color: rgba(0,255,136,0.25); background: rgba(0,255,136,0.04); }
+.zukan-num { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--muted); min-width: 28px; }
+.zukan-name { flex: 1; font-size: 14px; font-weight: 700; }
+.zukan-name.mystery { color: var(--muted); letter-spacing: 0.15em; }
+.zukan-line { font-size: 10px; color: var(--muted); }
+.zukan-date { font-size: 10px; color: var(--success); font-family: 'Share Tech Mono', monospace; }
+.zukan-check { font-size: 16px; }
+
+/* ===== MODALS ===== */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.85); z-index: 200;
+  align-items: center; justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.overlay.show { display: flex; }
+
+.result-card {
+  background: linear-gradient(135deg, #0a1628, #0d2040);
+  border: 2px solid var(--accent); border-radius: 20px;
+  padding: 36px 28px; text-align: center;
+  max-width: 320px; width: 90%;
+  box-shadow: 0 0 60px rgba(0,198,255,0.4);
+  animation: cardReveal 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes cardReveal { from{transform:scale(0.5) rotate(-10deg);opacity:0} to{transform:scale(1) rotate(0);opacity:1} }
+.result-label { font-size: 10px; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+.result-station-name { font-size: 40px; font-weight: 900; margin-bottom: 4px; line-height: 1.1; }
+.result-line { font-size: 13px; color: var(--accent); margin-bottom: 4px; }
+.result-pref { font-size: 11px; color: var(--muted); margin-bottom: 20px; }
+.result-divider { height: 1px; background: var(--border); margin: 16px 0; }
+.result-instruction { font-size: 15px; font-weight: 700; color: var(--accent2); margin-bottom: 18px; }
+.result-accept {
+  width: 100%; padding: 13px; background: var(--accent);
+  color: var(--bg); border: none; border-radius: 10px;
+  font-size: 15px; font-weight: 900; cursor: pointer; letter-spacing: 0.05em;
+}
+.result-cancel { width: 100%; padding: 9px; background: transparent; color: var(--muted); border: none; font-size: 12px; cursor: pointer; margin-top: 6px; }
+
+.clear-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.92); z-index: 300;
+  align-items: center; justify-content: center;
+  flex-direction: column; text-align: center;
+}
+.clear-overlay.show { display: flex; }
+.clear-title { font-size: 56px; font-weight: 900; color: var(--success); animation: clearPop 0.6s cubic-bezier(0.34,1.56,0.64,1); text-shadow: 0 0 40px rgba(0,255,136,0.8); margin-bottom: 14px; }
+@keyframes clearPop { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+.clear-station { font-size: 26px; font-weight: 900; margin-bottom: 6px; }
+.clear-sub { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+.clear-ok { padding: 13px 36px; background: var(--success); color: #000; border: none; border-radius: 10px; font-size: 15px; font-weight: 900; cursor: pointer; }
+
+.confetti { position: fixed; width: 9px; height: 9px; pointer-events: none; animation: cfall 3s ease-in forwards; z-index: 400; }
+@keyframes cfall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(100vh) rotate(720deg);opacity:0} }
+
+.toast {
+  position: fixed; bottom: 85px; left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  background: var(--panel); border: 1px solid var(--border);
+  color: var(--text); padding: 9px 18px; border-radius: 20px;
+  font-size: 12px; font-weight: 700; opacity: 0; transition: all 0.3s;
+  pointer-events: none; z-index: 500; white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ===== ランクバッジ ===== */
+.rank-badge {
+  display: inline-block; border-radius: 6px; padding: 3px 9px;
+  font-size: 11px; font-weight: 900; letter-spacing: 0.1em;
+  text-transform: uppercase; margin-bottom: 8px;
+}
+.rank-common    { background:#3a3a3a; color:#aaa; border:1px solid #555; }
+.rank-uncommon  { background:#1a3a1a; color:#4cff4c; border:1px solid #4cff4c; }
+.rank-epic      { background:#2a1a4a; color:#bf7fff; border:1px solid #bf7fff; }
+.rank-rare      { background:#1a2a4a; color:#4fb8ff; border:1px solid #4fb8ff; }
+.rank-secret    { background:#3a2a0a; color:#ffcc00; border:1px solid #ffcc00; }
+.rank-angel     { background:#3a1a2a; color:#ff80cc; border:1px solid #ff80cc; }
+.rank-god       { background:linear-gradient(135deg,#1a0a00,#3a1a00); color:#fff; border:2px solid #ff6600; box-shadow:0 0 12px #ff6600; }
+
+/* カード左帯のランク色 */
+.mission-card.r-common::before    { background:#777; }
+.mission-card.r-uncommon::before  { background:#4cff4c; }
+.mission-card.r-epic::before      { background:#bf7fff; }
+.mission-card.r-rare::before      { background:linear-gradient(180deg,#4fb8ff,#0066ff); }
+.mission-card.r-secret::before    { background:linear-gradient(180deg,#ffcc00,#ff8800); }
+.mission-card.r-angel::before     { background:linear-gradient(180deg,#ff80cc,#ff00ff); }
+.mission-card.r-god::before       { background:linear-gradient(180deg,#fff,#ffcc00,#ff6600); animation:godBar 2s linear infinite; }
+@keyframes godBar { 0%{filter:hue-rotate(0deg)} 100%{filter:hue-rotate(360deg)} }
+
+/* ガチャ演出オーバーレイ */
+.gacha-flash {
+  display:none; position:fixed; inset:0; z-index:250;
+  align-items:center; justify-content:center; flex-direction:column;
+}
+.gacha-flash.show { display:flex; }
+
+/* ランク別オーバーレイ背景 */
+.gacha-flash.fl-common  { background:rgba(0,0,0,0.75); }
+.gacha-flash.fl-uncommon{ background:rgba(0,20,0,0.88); }
+.gacha-flash.fl-epic    { background:rgba(10,0,30,0.92); }
+.gacha-flash.fl-rare    { background:rgba(0,10,30,0.92); }
+.gacha-flash.fl-secret  { background:rgba(20,15,0,0.95); }
+.gacha-flash.fl-angel   { background:rgba(20,0,20,0.95); }
+.gacha-flash.fl-god     { background:rgba(0,0,0,0.97); }
+
+.flash-rank-text {
+  font-size: 52px; font-weight: 900; letter-spacing: 0.12em;
+  text-transform: uppercase; margin-bottom: 16px;
+  animation: rankPop 0.7s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes rankPop { from{transform:scale(0) rotate(-15deg);opacity:0} to{transform:scale(1) rotate(0);opacity:1} }
+
+.flash-rank-text.fl-common   { color:#aaa; text-shadow:0 0 20px #888; }
+.flash-rank-text.fl-uncommon { color:#4cff4c; text-shadow:0 0 30px #4cff4c; }
+.flash-rank-text.fl-epic     { color:#bf7fff; text-shadow:0 0 40px #bf7fff; }
+.flash-rank-text.fl-rare     { color:#4fb8ff; text-shadow:0 0 50px #4fb8ff,0 0 80px #0044ff; }
+.flash-rank-text.fl-secret   { color:#ffcc00; text-shadow:0 0 50px #ffcc00,0 0 80px #ff8800; animation:rankPop 0.7s cubic-bezier(0.34,1.56,0.64,1),secretShine 1.5s 0.7s infinite; }
+@keyframes secretShine { 0%,100%{text-shadow:0 0 50px #ffcc00,0 0 80px #ff8800} 50%{text-shadow:0 0 80px #fff,0 0 120px #ffcc00} }
+.flash-rank-text.fl-angel    { color:#ff80cc; text-shadow:0 0 60px #ff80cc,0 0 100px #ff00ff; animation:rankPop 0.7s cubic-bezier(0.34,1.56,0.64,1),angelPulse 1s 0.7s infinite; }
+@keyframes angelPulse { 0%,100%{text-shadow:0 0 60px #ff80cc,0 0 100px #ff00ff} 50%{text-shadow:0 0 100px #fff,0 0 160px #ff80cc,0 0 200px #ff00ff} }
+.flash-rank-text.fl-god      { background:linear-gradient(90deg,#fff,#ffcc00,#ff6600,#ff0000,#ff6600,#ffcc00,#fff); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; animation:rankPop 0.7s cubic-bezier(0.34,1.56,0.64,1),godRainbow 1.5s 0.7s linear infinite; filter:drop-shadow(0 0 20px #ff6600); }
+@keyframes godRainbow { 0%{background-position:0%} 100%{background-position:200%} }
+
+.flash-particles {
+  position:absolute; inset:0; pointer-events:none; overflow:hidden;
+}
+.flash-tap { font-size:13px; color:rgba(255,255,255,0.5); margin-top:20px; animation:blink 1s infinite; }
+@keyframes blink { 0%,100%{opacity:0.5} 50%{opacity:1} }
+
+/* resultカードのランク別スタイル */
+.result-card.r-uncommon { border-color:#4cff4c; box-shadow:0 0 40px rgba(76,255,76,0.4); }
+.result-card.r-epic     { border-color:#bf7fff; box-shadow:0 0 50px rgba(191,127,255,0.5); background:linear-gradient(135deg,#0d0820,#1a0d30); }
+.result-card.r-rare     { border-color:#4fb8ff; box-shadow:0 0 60px rgba(79,184,255,0.6); background:linear-gradient(135deg,#050d20,#0a1a40); }
+.result-card.r-secret   { border-color:#ffcc00; box-shadow:0 0 70px rgba(255,204,0,0.6); background:linear-gradient(135deg,#1a1000,#2a1a00); }
+.result-card.r-angel    { border-color:#ff80cc; box-shadow:0 0 80px rgba(255,128,204,0.7); background:linear-gradient(135deg,#1a0515,#2a0a25); }
+.result-card.r-god      { border-color:#ff6600; box-shadow:0 0 100px rgba(255,102,0,0.8),0 0 200px rgba(255,102,0,0.4); background:linear-gradient(135deg,#0d0500,#1a0800,#0d0500); animation:godCardPulse 2s infinite; }
+@keyframes godCardPulse { 0%,100%{box-shadow:0 0 100px rgba(255,102,0,0.8),0 0 200px rgba(255,102,0,0.4)} 50%{box-shadow:0 0 150px rgba(255,200,0,1),0 0 250px rgba(255,102,0,0.8)} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo-icon">🚃</div>
+    <h1>鉄道<span>ガチャ</span>旅</h1>
+    <div class="header-badge" id="cardCount">0/8</div>
+  </header>
+  <div class="tabs">
+    <div class="tab active" onclick="showPage('home')"><span class="tab-icon">🎴</span>カード</div>
+    <div class="tab" onclick="showPage('gacha')"><span class="tab-icon">🎰</span>抽選</div>
+    <div class="tab" onclick="showPage('map')"><span class="tab-icon">🗺️</span>地図</div>
+    <div class="tab" onclick="showPage('zukan')"><span class="tab-icon">📖</span>図鑑</div>
+  </div>
+
+  <!-- HOME -->
+  <div class="page active" id="page-home">
+    <div class="section-title">ミッションカード</div>
+    <div class="cards-grid" id="cardsGrid"></div>
+  </div>
+
+  <!-- GACHA -->
+  <div class="page" id="page-gacha">
+    <div class="section-title">都道府県を選択</div>
+    <div class="pref-list" id="prefList"></div>
+    <div class="capacity-bar">
+      <span class="cap-label">カード残枠</span>
+      <div class="cap-dots" id="capDots"></div>
+    </div>
+    <button class="gacha-btn" id="gachaBtn" onclick="drawGacha()">🎲 ガチャを引く</button>
+    <div class="gacha-hint">毎日午前2時にリセット</div>
+  </div>
+
+  <!-- MAP -->
+  <div class="page" id="page-map">
+    <div id="mapSelectHint" class="select-mission-hint">🗺️<br><br>カードタブからミッションを<br>選択してください</div>
+    <div id="mapContent" style="display:none">
+      <div class="gps-status inactive" id="gpsStatus">⚡ GPS未取得</div>
+      <div class="gps-info">
+        <div class="gps-row"><span class="gps-label">目的駅</span><span class="gps-value accent" id="mapStation">—</span></div>
+        <div class="gps-row"><span class="gps-label">路線</span><span class="gps-value" id="mapLine">—</span></div>
+        <div class="gps-row"><span class="gps-label">距離</span><span class="gps-value far" id="mapDistance">—</span></div>
+        <div class="gps-row"><span class="gps-label">クリア条件</span><span class="gps-value" style="color:var(--muted)">150m以内</span></div>
+      </div>
+      <div class="dist-bar-wrap">
+        <div class="dist-bar-label"><span>現在地</span><span>150m</span><span>目的駅</span></div>
+        <div class="dist-bar-bg"><div class="dist-bar-fill" id="distBar"></div></div>
+      </div>
+      <button class="gps-btn primary" id="gpsStartBtn" onclick="startGPS()">📡 GPS追跡を開始</button>
+      <button class="gps-btn" onclick="stopGPS()">⏹ GPS停止</button>
+    </div>
+  </div>
+
+  <!-- ZUKAN -->
+  <div class="page" id="page-zukan">
+    <div id="zukanTop">
+      <div class="zukan-stats">
+        <div class="stat-box"><div class="stat-num" id="statCleared">0</div><div class="stat-label">クリア駅</div></div>
+        <div class="stat-box"><div class="stat-num" id="statTotal">0</div><div class="stat-label">全駅数</div></div>
+        <div class="stat-box"><div class="stat-num" id="statRate">0%</div><div class="stat-label">達成率</div></div>
+      </div>
+      <div class="section-title">都道府県</div>
+      <div class="pref-grid-zukan" id="prefGridZukan"></div>
+    </div>
+    <div class="zukan-detail" id="zukanDetail">
+      <button class="back-btn" onclick="closeZukanDetail()">← 都道府県一覧に戻る</button>
+      <div class="zukan-detail-title" id="zukanDetailTitle"></div>
+      <div class="zukan-detail-sub" id="zukanDetailSub"></div>
+      <div class="zukan-list" id="zukanList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ガチャランク演出 -->
+<div class="gacha-flash" id="gachaFlash" onclick="showGachaResult()">
+  <div class="flash-particles" id="flashParticles"></div>
+  <div class="flash-rank-text" id="flashRankText"></div>
+  <div class="flash-tap">タップして続ける</div>
+</div>
+
+<!-- ガチャ結果 -->
+<div class="overlay" id="gachaResult">
+  <div class="result-card" id="resultCard">
+    <div class="rank-badge" id="resultRankBadge"></div>
+    <div class="result-label">MISSION CARD</div>
+    <div class="result-station-name" id="resultName">—</div>
+    <div class="result-line" id="resultLine">—</div>
+    <div class="result-pref" id="resultPref">—</div>
+    <div class="result-divider"></div>
+    <div class="result-instruction">この駅まで行け！</div>
+    <button class="result-accept" onclick="acceptCard()">✓ カードを受け取る</button>
+    <button class="result-cancel" onclick="closeGachaResult()">キャンセル</button>
+  </div>
+</div>
+
+<!-- クリア -->
+<div class="clear-overlay" id="clearOverlay">
+  <div class="clear-title">CLEAR!</div>
+  <div class="clear-station" id="clearStation"></div>
+  <div class="clear-sub">到着確認！図鑑に記録されました</div>
+  <button class="clear-ok" onclick="closeClear()">OK</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== 都道府県→HeartRailAPIコード対応 =====
+const REGIONS = [
+  {label:"北海道・東北", prefs:["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県"]},
+  {label:"関東", prefs:["茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県"]},
+  {label:"中部", prefs:["新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県"]},
+  {label:"近畿", prefs:["三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県"]},
+  {label:"中国・四国", prefs:["鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県"]},
+  {label:"九州・沖縄", prefs:["福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"]},
+];
+const ALL_PREFS = REGIONS.flatMap(r => r.prefs);
+
+const PREF_CODE = {
+  "北海道":"01","青森県":"02","岩手県":"03","宮城県":"04","秋田県":"05","山形県":"06","福島県":"07",
+  "茨城県":"08","栃木県":"09","群馬県":"10","埼玉県":"11","千葉県":"12","東京都":"13","神奈川県":"14",
+  "新潟県":"15","富山県":"16","石川県":"17","福井県":"18","山梨県":"19","長野県":"20",
+  "岐阜県":"21","静岡県":"22","愛知県":"23","三重県":"24",
+  "滋賀県":"25","京都府":"26","大阪府":"27","兵庫県":"28","奈良県":"29","和歌山県":"30",
+  "鳥取県":"31","島根県":"32","岡山県":"33","広島県":"34","山口県":"35",
+  "徳島県":"36","香川県":"37","愛媛県":"38","高知県":"39",
+  "福岡県":"40","佐賀県":"41","長崎県":"42","熊本県":"43","大分県":"44","宮崎県":"45","鹿児島県":"46","沖縄県":"47"
+};
+
+// キャッシュ（セッション中保持）
+const stationCache = {};
+
+async function fetchStations(pref) {
+  if (stationCache[pref]) return stationCache[pref];
+  const code = PREF_CODE[pref];
+  if (!code) return FALLBACK_DATA[pref] || [];
+
+  try {
+    // Overpass API（CORS対応・OpenStreetMapベース）で都道府県の鉄道駅を取得
+    const prefNum = parseInt(code);
+    // 都道府県のISO 3166-2コードを構築
+    const isoCode = `JP-${['HK','AO','IW','MG','AK','YG','FS','IB','TC','GU','ST','CN','TK','KN','NG','TY','IS','FI','YN','NN','GF','SZ','AC','ME','SG','KT','OS','HG','NR','WK','TR','SM','OK','HR','YG','TS','KG','EH','KC','FK','SG','NK','KM','OT','MZ','KS','ON'][prefNum-1]}`;
+
+    const query = `[out:json][timeout:25];
+area["ISO3166-2"="${isoCode}"]->.a;
+node["railway"="station"](area.a);
+out body;`;
+
+    const res = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      body: query,
+    });
+    const json = await res.json();
+
+    const seen = new Set();
+    const stations = (json.elements || [])
+      .filter(el => el.tags && el.tags.name)
+      .map(el => ({
+        name: el.tags['name:ja'] || el.tags.name,
+        line: el.tags.operator || el.tags['railway:line'] || '鉄道',
+        lat:  el.lat,
+        lng:  el.lon,
+      }))
+      .filter(s => {
+        if(seen.has(s.name)) return false;
+        seen.add(s.name);
+        return s.lat && s.lng;
+      });
+
+    if(stations.length > 0) {
+      stationCache[pref] = stations;
+      return stations;
+    }
+    // 取得できたが0件の場合はフォールバック
+    throw new Error('empty');
+  } catch(e) {
+    console.warn('Overpass API失敗、フォールバックデータ使用', e);
+    const fallback = FALLBACK_DATA[pref] || [];
+    stationCache[pref] = fallback;
+    return fallback;
+  }
+}
+
+// フォールバック用駅データ（API失敗時に使用）
+const FALLBACK_DATA = {
+  "北海道": [{name:"札幌",line:"JR函館本線",lat:43.0687,lng:141.3507},{name:"新千歳空港",line:"JR千歳線",lat:42.7752,lng:141.6923},{name:"函館",line:"JR函館本線",lat:41.7732,lng:140.7264},{name:"旭川",line:"JR宗谷本線",lat:43.7704,lng:142.3651},{name:"釧路",line:"JR根室本線",lat:42.9836,lng:144.3817},{name:"帯広",line:"JR根室本線",lat:42.9230,lng:143.1970},{name:"小樽",line:"JR函館本線",lat:43.1904,lng:140.9946},{name:"稚内",line:"JR宗谷本線",lat:45.4157,lng:141.6743},{name:"網走",line:"JR釧網本線",lat:44.0177,lng:144.2738},{name:"富良野",line:"JR富良野線",lat:43.3434,lng:142.3834},{name:"留萌",line:"JR留萌本線",lat:43.9418,lng:141.6378},{name:"室蘭",line:"JR室蘭本線",lat:42.3154,lng:140.9733}],
+  "青森県": [{name:"青森",line:"JR奥羽本線",lat:40.8240,lng:140.7401},{name:"弘前",line:"JR奥羽本線",lat:40.6032,lng:140.4641},{name:"八戸",line:"JR東北新幹線",lat:40.5126,lng:141.4883},{name:"三沢",line:"青い森鉄道",lat:40.6842,lng:141.3671},{name:"鰺ヶ沢",line:"JR五能線",lat:40.7742,lng:140.2152},{name:"大湊",line:"JR大湊線",lat:41.2889,lng:141.1572}],
+  "岩手県": [{name:"盛岡",line:"JR東北新幹線",lat:39.7030,lng:141.1527},{name:"一ノ関",line:"JR東北本線",lat:38.9348,lng:141.1280},{name:"花巻",line:"JR東北本線",lat:39.3878,lng:141.1164},{name:"遠野",line:"JR釜石線",lat:39.3267,lng:141.5292},{name:"宮古",line:"JR山田線",lat:39.6413,lng:141.9534},{name:"釜石",line:"JR釜石線",lat:39.2760,lng:141.8674},{name:"久慈",line:"JR八戸線",lat:40.1888,lng:141.7756}],
+  "宮城県": [{name:"仙台",line:"JR東北新幹線",lat:38.2604,lng:140.8820},{name:"石巻",line:"JR仙石線",lat:38.4341,lng:141.3031},{name:"気仙沼",line:"JR大船渡線",lat:38.9080,lng:141.5692},{name:"塩竈",line:"JR仙石線",lat:38.3116,lng:141.0222},{name:"白石蔵王",line:"JR東北新幹線",lat:38.0071,lng:140.6268}],
+  "秋田県": [{name:"秋田",line:"JR奥羽本線",lat:39.7186,lng:140.1024},{name:"大館",line:"JR奥羽本線",lat:40.2731,lng:140.5548},{name:"横手",line:"JR奥羽本線",lat:39.3116,lng:140.5593},{name:"角館",line:"JR田沢湖線",lat:39.5956,lng:140.5612},{name:"能代",line:"JR五能線",lat:40.2131,lng:140.0256},{name:"男鹿",line:"JR男鹿線",lat:39.8812,lng:139.8452}],
+  "山形県": [{name:"山形",line:"JR山形新幹線",lat:38.2553,lng:140.3397},{name:"米沢",line:"JR山形新幹線",lat:37.9199,lng:140.1163},{name:"鶴岡",line:"JR羽越本線",lat:38.7262,lng:139.8280},{name:"酒田",line:"JR羽越本線",lat:38.9137,lng:139.8363},{name:"新庄",line:"JR山形新幹線",lat:38.7635,lng:140.3040},{name:"長井",line:"山形鉄道",lat:38.1117,lng:140.0297}],
+  "福島県": [{name:"郡山",line:"JR東北新幹線",lat:37.3971,lng:140.3875},{name:"福島",line:"JR東北新幹線",lat:37.7604,lng:140.4743},{name:"いわき",line:"JR常磐線",lat:37.0506,lng:140.8876},{name:"会津若松",line:"JR磐越西線",lat:37.4935,lng:139.9280},{name:"喜多方",line:"JR磐越西線",lat:37.6549,lng:139.8755},{name:"猪苗代",line:"JR磐越西線",lat:37.5610,lng:140.1089}],
+  "茨城県": [{name:"水戸",line:"JR常磐線",lat:36.3664,lng:140.4712},{name:"土浦",line:"JR常磐線",lat:36.0731,lng:140.2020},{name:"つくば",line:"つくばエクスプレス",lat:36.0831,lng:140.1128},{name:"日立",line:"JR常磐線",lat:36.5989,lng:140.6530},{name:"鹿島神宮",line:"JR鹿島線",lat:35.9671,lng:140.6318},{name:"古河",line:"JR東北本線",lat:36.2061,lng:139.7049}],
+  "栃木県": [{name:"宇都宮",line:"JR東北新幹線",lat:36.5482,lng:139.8983},{name:"日光",line:"東武日光線",lat:36.7490,lng:139.6132},{name:"那須塩原",line:"JR東北新幹線",lat:36.9292,lng:139.9828},{name:"小山",line:"JR東北本線",lat:36.3148,lng:139.8013},{name:"足利",line:"JR両毛線",lat:36.3384,lng:139.4523},{name:"真岡",line:"真岡鐵道",lat:36.4397,lng:140.0132}],
+  "群馬県": [{name:"高崎",line:"JR上越新幹線",lat:36.3231,lng:139.0009},{name:"前橋",line:"JR両毛線",lat:36.3893,lng:139.0634},{name:"伊勢崎",line:"JR両毛線",lat:36.3113,lng:139.1992},{name:"桐生",line:"JR両毛線",lat:36.4040,lng:139.3329},{name:"沼田",line:"JR上越線",lat:36.6483,lng:139.0516},{name:"富岡",line:"上信電鉄",lat:36.2541,lng:138.8874}],
+  "埼玉県": [{name:"大宮",line:"JR東北新幹線",lat:35.9062,lng:139.6237},{name:"浦和",line:"JR京浜東北線",lat:35.8580,lng:139.6456},{name:"川越",line:"東武東上線",lat:35.9248,lng:139.4855},{name:"所沢",line:"西武池袋線",lat:35.7994,lng:139.4684},{name:"熊谷",line:"JR高崎線",lat:36.1477,lng:139.3858},{name:"秩父",line:"西武秩父線",lat:35.9934,lng:139.0795}],
+  "千葉県": [{name:"千葉",line:"JR総武線",lat:35.6132,lng:140.1133},{name:"船橋",line:"JR総武線",lat:35.6949,lng:139.9832},{name:"松戸",line:"JR常磐線",lat:35.7876,lng:139.9030},{name:"成田空港",line:"JR成田エクスプレス",lat:35.7647,lng:140.3865},{name:"木更津",line:"JR内房線",lat:35.3791,lng:139.9247},{name:"館山",line:"JR内房線",lat:34.9958,lng:139.8695},{name:"銚子",line:"JR総武本線",lat:35.7344,lng:140.8280}],
+  "東京都": [{name:"東京",line:"JR東海道線",lat:35.6812,lng:139.7671},{name:"新宿",line:"JR山手線",lat:35.6896,lng:139.7006},{name:"渋谷",line:"JR山手線",lat:35.6580,lng:139.7016},{name:"池袋",line:"JR山手線",lat:35.7295,lng:139.7109},{name:"秋葉原",line:"JR山手線",lat:35.6982,lng:139.7731},{name:"上野",line:"JR山手線",lat:35.7141,lng:139.7774},{name:"品川",line:"JR東海道線",lat:35.6284,lng:139.7387},{name:"浅草",line:"東京メトロ銀座線",lat:35.7116,lng:139.7966},{name:"立川",line:"JR中央線",lat:35.6983,lng:139.4131},{name:"吉祥寺",line:"JR中央線",lat:35.7030,lng:139.5797},{name:"奥多摩",line:"JR青梅線",lat:35.8094,lng:139.0956}],
+  "神奈川県": [{name:"横浜",line:"JR東海道線",lat:35.4657,lng:139.6221},{name:"川崎",line:"JR南武線",lat:35.5310,lng:139.6994},{name:"小田原",line:"JR東海道線",lat:35.2646,lng:139.1555},{name:"鎌倉",line:"JR横須賀線",lat:35.3197,lng:139.5503},{name:"藤沢",line:"JR東海道線",lat:35.3385,lng:139.4914},{name:"箱根湯本",line:"箱根登山鉄道",lat:35.2345,lng:139.1048},{name:"江ノ島",line:"江ノ島電鉄",lat:35.3000,lng:139.4820}],
+  "新潟県": [{name:"新潟",line:"JR上越新幹線",lat:37.9122,lng:139.0596},{name:"長岡",line:"JR上越新幹線",lat:37.4479,lng:138.8512},{name:"上越妙高",line:"JR北陸新幹線",lat:37.1259,lng:138.2467},{name:"柏崎",line:"JR信越本線",lat:37.3718,lng:138.5584},{name:"十日町",line:"北越急行",lat:37.1318,lng:138.7565},{name:"糸魚川",line:"JR北陸本線",lat:37.0376,lng:137.8631}],
+  "富山県": [{name:"富山",line:"JR北陸新幹線",lat:36.6959,lng:137.2137},{name:"高岡",line:"JR北陸本線",lat:36.7548,lng:137.0260},{name:"黒部宇奈月温泉",line:"JR北陸新幹線",lat:36.8715,lng:137.4736},{name:"城端",line:"JR城端線",lat:36.4545,lng:136.8707},{name:"氷見",line:"JR氷見線",lat:36.8562,lng:136.9871},{name:"宇奈月温泉",line:"富山地鉄",lat:36.8715,lng:137.5913}],
+  "石川県": [{name:"金沢",line:"JR北陸新幹線",lat:36.5781,lng:136.6478},{name:"小松",line:"JR北陸本線",lat:36.4047,lng:136.4520},{name:"七尾",line:"JR七尾線",lat:37.0528,lng:136.9623},{name:"加賀温泉",line:"JR北陸本線",lat:36.3109,lng:136.3319},{name:"能登中島",line:"のと鉄道",lat:37.1386,lng:136.9319},{name:"穴水",line:"のと鉄道",lat:37.2190,lng:136.8929}],
+  "福井県": [{name:"福井",line:"JR北陸新幹線",lat:36.0634,lng:136.2191},{name:"敦賀",line:"JR北陸新幹線",lat:35.6486,lng:136.0728},{name:"芦原温泉",line:"JR北陸本線",lat:36.2077,lng:136.2328},{name:"大野",line:"えちぜん鉄道",lat:35.9754,lng:136.4878},{name:"小浜",line:"JR小浜線",lat:35.4931,lng:135.7467}],
+  "山梨県": [{name:"甲府",line:"JR中央本線",lat:35.6631,lng:138.5687},{name:"富士山",line:"富士急行",lat:35.4886,lng:138.7726},{name:"河口湖",line:"富士急行",lat:35.5108,lng:138.7525},{name:"大月",line:"JR中央本線",lat:35.6097,lng:138.9425},{name:"小淵沢",line:"JR中央本線",lat:35.8688,lng:138.3268},{name:"身延",line:"JR身延線",lat:35.3698,lng:138.4380}],
+  "長野県": [{name:"長野",line:"JR北陸新幹線",lat:36.6484,lng:138.1946},{name:"松本",line:"JR篠ノ井線",lat:36.2316,lng:137.9720},{name:"軽井沢",line:"しなの鉄道",lat:36.3459,lng:138.6276},{name:"上田",line:"JR北陸新幹線",lat:36.4015,lng:138.2489},{name:"飯田",line:"JR飯田線",lat:35.5162,lng:137.8219},{name:"大町",line:"JR大糸線",lat:36.5047,lng:137.8534},{name:"辰野",line:"JR中央本線",lat:35.9881,lng:137.9843}],
+  "岐阜県": [{name:"岐阜",line:"JR東海道本線",lat:35.4106,lng:136.7600},{name:"大垣",line:"JR東海道本線",lat:35.3594,lng:136.6182},{name:"高山",line:"JR高山本線",lat:36.1423,lng:137.2524},{name:"多治見",line:"JR中央本線",lat:35.3498,lng:137.1333},{name:"白川口",line:"JR高山本線",lat:35.8124,lng:137.1439},{name:"飛騨古川",line:"JR高山本線",lat:36.2301,lng:137.2189}],
+  "静岡県": [{name:"静岡",line:"JR東海道新幹線",lat:34.9735,lng:138.3830},{name:"浜松",line:"JR東海道新幹線",lat:34.7042,lng:137.7341},{name:"熱海",line:"JR東海道線",lat:35.1026,lng:139.0766},{name:"三島",line:"JR東海道新幹線",lat:35.1195,lng:138.9201},{name:"下田",line:"伊豆急行",lat:34.6790,lng:138.9452},{name:"浜名湖佐久米",line:"天竜浜名湖鉄道",lat:34.7607,lng:137.5944}],
+  "愛知県": [{name:"名古屋",line:"JR東海道新幹線",lat:35.1709,lng:136.8815},{name:"金山",line:"名鉄名古屋本線",lat:35.1427,lng:136.8987},{name:"豊橋",line:"JR東海道新幹線",lat:34.7697,lng:137.3915},{name:"岡崎",line:"JR東海道本線",lat:34.9579,lng:137.1748},{name:"豊川稲荷",line:"JR飯田線",lat:34.8214,lng:137.3768},{name:"中部国際空港",line:"名鉄常滑線",lat:34.8583,lng:136.8049},{name:"犬山",line:"名鉄犬山線",lat:35.3841,lng:136.9453}],
+  "三重県": [{name:"津",line:"JR紀勢本線",lat:34.7301,lng:136.5085},{name:"四日市",line:"JR関西本線",lat:34.9652,lng:136.6232},{name:"伊勢市",line:"近畿日本鉄道",lat:34.4875,lng:136.7058},{name:"熊野市",line:"JR紀勢本線",lat:33.8881,lng:136.1012},{name:"尾鷲",line:"JR紀勢本線",lat:34.0707,lng:136.1914},{name:"鳥羽",line:"近畿日本鉄道",lat:34.4828,lng:136.8406}],
+  "滋賀県": [{name:"大津",line:"JR琵琶湖線",lat:35.0044,lng:135.8686},{name:"彦根",line:"JR琵琶湖線",lat:35.2742,lng:136.2562},{name:"長浜",line:"JR琵琶湖線",lat:35.3800,lng:136.2707},{name:"近江八幡",line:"JR琵琶湖線",lat:35.1251,lng:136.0979},{name:"信楽",line:"信楽高原鐵道",lat:34.8842,lng:136.0073}],
+  "京都府": [{name:"京都",line:"JR東海道新幹線",lat:34.9859,lng:135.7581},{name:"嵐山",line:"嵯峨野観光鉄道",lat:35.0169,lng:135.6780},{name:"伏見稲荷",line:"JR奈良線",lat:34.9671,lng:135.7726},{name:"宇治",line:"JR奈良線",lat:34.8844,lng:135.7996},{name:"天橋立",line:"京都丹後鉄道",lat:35.5719,lng:135.1986},{name:"城崎温泉",line:"JR山陰本線",lat:35.6267,lng:134.8236}],
+  "大阪府": [{name:"大阪",line:"JR大阪環状線",lat:34.7024,lng:135.4959},{name:"梅田",line:"阪急電鉄",lat:34.7056,lng:135.4983},{name:"なんば",line:"南海電鉄",lat:34.6634,lng:135.5011},{name:"天王寺",line:"JR大阪環状線",lat:34.6457,lng:135.5133},{name:"新大阪",line:"JR東海道新幹線",lat:34.7334,lng:135.5001},{name:"関西空港",line:"南海空港線",lat:34.4347,lng:135.2441}],
+  "兵庫県": [{name:"三ノ宮",line:"JR東海道本線",lat:34.6938,lng:135.1952},{name:"姫路",line:"JR山陽本線",lat:34.8264,lng:134.6913},{name:"有馬温泉",line:"神戸電鉄",lat:34.7953,lng:135.2484},{name:"宝塚",line:"JR福知山線",lat:34.8037,lng:135.3590},{name:"豊岡",line:"JR山陰本線",lat:35.5440,lng:134.8145},{name:"城崎温泉",line:"JR山陰本線",lat:35.6267,lng:134.8236}],
+  "奈良県": [{name:"奈良",line:"JR大和路線",lat:34.6849,lng:135.8328},{name:"近鉄奈良",line:"近畿日本鉄道",lat:34.6866,lng:135.8312},{name:"吉野",line:"近畿日本鉄道",lat:34.3699,lng:135.8590},{name:"橿原神宮前",line:"近畿日本鉄道",lat:34.4876,lng:135.7929},{name:"天理",line:"JR万葉まほろば線",lat:34.5963,lng:135.8437}],
+  "和歌山県": [{name:"和歌山",line:"JR阪和線",lat:34.2305,lng:135.1670},{name:"高野山",line:"南海高野線",lat:34.2133,lng:135.5880},{name:"串本",line:"JR紀勢本線",lat:33.4729,lng:135.7773},{name:"新宮",line:"JR紀勢本線",lat:33.7262,lng:136.0003},{name:"白浜",line:"JR紀勢本線",lat:33.6841,lng:135.3543}],
+  "鳥取県": [{name:"鳥取",line:"JR山陰本線",lat:35.5012,lng:134.2356},{name:"米子",line:"JR山陰本線",lat:35.4264,lng:133.3313},{name:"倉吉",line:"JR山陰本線",lat:35.4298,lng:133.8245},{name:"若桜",line:"若桜鉄道",lat:35.2786,lng:134.3750},{name:"浜坂",line:"JR山陰本線",lat:35.6312,lng:134.4468}],
+  "島根県": [{name:"松江",line:"JR山陰本線",lat:35.4694,lng:133.0508},{name:"出雲市",line:"JR山陰本線",lat:35.3671,lng:132.7549},{name:"出雲大社前",line:"一畑電車",lat:35.4019,lng:132.6851},{name:"益田",line:"JR山陰本線",lat:34.6748,lng:131.8465},{name:"津和野",line:"JR山口線",lat:34.4693,lng:131.7680}],
+  "岡山県": [{name:"岡山",line:"JR山陽新幹線",lat:34.6551,lng:133.9195},{name:"倉敷",line:"JR山陽本線",lat:34.5850,lng:133.7718},{name:"津山",line:"JR津山線",lat:35.0683,lng:133.9921},{name:"新見",line:"JR伯備線",lat:34.9781,lng:133.4677},{name:"高梁",line:"JR伯備線",lat:34.7930,lng:133.5830}],
+  "広島県": [{name:"広島",line:"JR山陽新幹線",lat:34.3966,lng:132.4597},{name:"福山",line:"JR山陽新幹線",lat:34.4853,lng:133.3625},{name:"尾道",line:"JR山陽本線",lat:34.4089,lng:133.2004},{name:"宮島口",line:"JR山陽本線",lat:34.2934,lng:132.3222},{name:"三次",line:"JR芸備線",lat:34.8062,lng:132.8584},{name:"呉",line:"JR呉線",lat:34.2436,lng:132.5659}],
+  "山口県": [{name:"新山口",line:"JR山陽新幹線",lat:34.1706,lng:131.4694},{name:"下関",line:"JR山陽本線",lat:33.9535,lng:130.9410},{name:"萩",line:"JR山陰本線",lat:34.4092,lng:131.3978},{name:"津和野",line:"JR山口線",lat:34.4693,lng:131.7680},{name:"長門市",line:"JR山陰本線",lat:34.3729,lng:131.1817}],
+  "徳島県": [{name:"徳島",line:"JR高徳線",lat:34.0673,lng:134.5592},{name:"鳴門",line:"JR鳴門線",lat:34.1781,lng:134.6041},{name:"阿波池田",line:"JR土讃線",lat:33.9727,lng:133.8059},{name:"牟岐",line:"JR牟岐線",lat:33.6615,lng:134.4360},{name:"海部",line:"阿佐海岸鉄道",lat:33.5918,lng:134.3695}],
+  "香川県": [{name:"高松",line:"JR予讃線",lat:34.3428,lng:134.0469},{name:"丸亀",line:"JR予讃線",lat:34.2895,lng:133.7978},{name:"琴平",line:"JR土讃線",lat:34.1858,lng:133.8233},{name:"観音寺",line:"JR予讃線",lat:34.1193,lng:133.6601}],
+  "愛媛県": [{name:"松山",line:"JR予讃線",lat:33.8395,lng:132.7659},{name:"今治",line:"JR予讃線",lat:34.0658,lng:133.0063},{name:"宇和島",line:"JR予土線",lat:33.2267,lng:132.5600},{name:"内子",line:"JR内子線",lat:33.5385,lng:132.6599},{name:"伊予北条",line:"JR予讃線",lat:33.9800,lng:132.8607}],
+  "高知県": [{name:"高知",line:"JR土讃線",lat:33.5590,lng:133.5310},{name:"大歩危",line:"JR土讃線",lat:33.8316,lng:133.6756},{name:"窪川",line:"JR土讃線",lat:33.2096,lng:133.1167},{name:"奈半利",line:"土佐くろしお鉄道",lat:33.4346,lng:134.0205}],
+  "福岡県": [{name:"博多",line:"JR鹿児島本線",lat:33.5904,lng:130.4207},{name:"天神",line:"福岡市地下鉄",lat:33.5902,lng:130.3979},{name:"小倉",line:"JR山陽新幹線",lat:33.8839,lng:130.8750},{name:"久留米",line:"JR鹿児島本線",lat:33.3189,lng:130.5083},{name:"大牟田",line:"JR鹿児島本線",lat:33.0295,lng:130.4452},{name:"直方",line:"JR筑豊本線",lat:33.7384,lng:130.7282}],
+  "佐賀県": [{name:"佐賀",line:"JR長崎本線",lat:33.2633,lng:130.3014},{name:"唐津",line:"JR唐津線",lat:33.4488,lng:129.9686},{name:"武雄温泉",line:"JR西九州新幹線",lat:33.1985,lng:130.0118},{name:"嬉野温泉",line:"JR西九州新幹線",lat:33.1244,lng:130.1031},{name:"有田",line:"JR佐世保線",lat:33.2023,lng:129.8682}],
+  "長崎県": [{name:"長崎",line:"JR長崎本線",lat:32.7448,lng:129.8736},{name:"佐世保",line:"JR佐世保線",lat:33.1715,lng:129.7151},{name:"ハウステンボス",line:"JR大村線",lat:33.0935,lng:129.7750},{name:"島原",line:"島原鉄道",lat:32.7845,lng:130.3706},{name:"対馬",line:"フェリー",lat:34.2046,lng:129.2898},{name:"五島",line:"フェリー",lat:32.6979,lng:128.8301}],
+  "熊本県": [{name:"熊本",line:"JR九州新幹線",lat:32.8032,lng:130.7079},{name:"阿蘇",line:"JR豊肥本線",lat:32.9847,lng:131.1001},{name:"人吉",line:"JR肥薩線",lat:32.2126,lng:130.7553},{name:"水俣",line:"JR鹿児島本線",lat:32.2171,lng:130.4003},{name:"三角",line:"JR三角線",lat:32.5685,lng:130.4541}],
+  "大分県": [{name:"大分",line:"JR日豊本線",lat:33.2382,lng:131.6063},{name:"別府",line:"JR日豊本線",lat:33.2841,lng:131.4912},{name:"由布院",line:"JR久大本線",lat:33.2550,lng:131.3671},{name:"中津",line:"JR日豊本線",lat:33.5980,lng:131.1882},{name:"豊後竹田",line:"JR豊肥本線",lat:32.9710,lng:131.3930}],
+  "宮崎県": [{name:"宮崎",line:"JR日豊本線",lat:31.9111,lng:131.4239},{name:"都城",line:"JR日豊本線",lat:31.7235,lng:131.0599},{name:"延岡",line:"JR日豊本線",lat:32.5799,lng:131.6638},{name:"青島",line:"JR日南線",lat:31.7832,lng:131.4692},{name:"高鍋",line:"JR日南線",lat:32.1272,lng:131.5072}],
+  "鹿児島県": [{name:"鹿児島中央",line:"JR九州新幹線",lat:31.5884,lng:130.5437},{name:"指宿",line:"JR指宿枕崎線",lat:31.2518,lng:130.6292},{name:"枕崎",line:"JR指宿枕崎線",lat:31.2732,lng:130.2977},{name:"霧島神宮",line:"JR日豊本線",lat:31.7418,lng:130.8605},{name:"種子島",line:"フェリー",lat:30.7218,lng:130.9944},{name:"屋久島",line:"フェリー",lat:30.3929,lng:130.4975}],
+  "沖縄県": [{name:"那覇空港",line:"沖縄都市モノレール",lat:26.1959,lng:127.6468},{name:"首里",line:"沖縄都市モノレール",lat:26.2171,lng:127.7198},{name:"牧志",line:"沖縄都市モノレール",lat:26.2162,lng:127.6927},{name:"宮古島",line:"フェリー",lat:24.8041,lng:125.2814},{name:"石垣",line:"フェリー",lat:24.3448,lng:124.1558},{name:"名護",line:"バス",lat:26.5921,lng:127.9771}],
+};
+
+// ===== 状態 =====
+let state = { cards:[], cleared:{}, selectedPref:null, activeCard:null, pendingCard:null, gpsWatch:null, currentPos:null };
+
+function loadState() {
+  try { const s = JSON.parse(localStorage.getItem('gachaTabiState2')||'{}'); state.cards=s.cards||[]; state.cleared=s.cleared||{}; } catch(e){}
+}
+function saveState() {
+  localStorage.setItem('gachaTabiState2', JSON.stringify({cards:state.cards, cleared:state.cleared}));
+}
+
+function init() {
+  loadState();
+  checkReset();
+  renderPrefList();
+  renderCapDots();
+  renderCards();
+  renderZukan();
+  updateHeaderCount();
+}
+
+function checkReset() {
+  const now = new Date();
+  const key = `reset_${now.getFullYear()}_${now.getMonth()}_${now.getDate()}`;
+  if (localStorage.getItem('lastReset') !== key && now.getHours() >= 2) {
+    const today = fmtDate(now);
+    state.cards = state.cards.filter(c => c.issuedDate === today);
+    saveState();
+    localStorage.setItem('lastReset', key);
+  }
+}
+
+function fmtDate(d) {
+  return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ===== ランク定義 =====
+const RANKS = {
+  common:   { label:'Common',   cls:'common',   weight:500, emoji:'⬜', particles:0  },
+  uncommon: { label:'Uncommon', cls:'uncommon', weight:250, emoji:'🟩', particles:8  },
+  epic:     { label:'Epic',     cls:'epic',     weight:120, emoji:'🟪', particles:15 },
+  rare:     { label:'Rare',     cls:'rare',     weight:70,  emoji:'🟦', particles:20 },
+  secret:   { label:'Secret',   cls:'secret',   weight:40,  emoji:'🟨', particles:30 },
+  angel:    { label:'Angel',    cls:'angel',    weight:15,  emoji:'🩷', particles:40 },
+  god:      { label:'God!!!!',  cls:'god',      weight:5,   emoji:'🔥', particles:60 },
+};
+const RANK_KEYS = Object.keys(RANKS);
+const RANK_TOTAL = RANK_KEYS.reduce((s,k)=>s+RANKS[k].weight, 0);
+
+// ランク判定：有名・大ターミナル→Common、田舎・秘境→God
+// Common  : 誰でも知ってる大ターミナル・主要駅（新宿、東京、難波など）
+// Uncommon: 地方の主要駅・新幹線停車駅
+// Epic    : 私鉄ローカル・JR地方本線の中間駅
+// Rare    : 知る人ぞ知る観光地・温泉地の駅
+// Secret  : かなりマイナーなローカル線
+// Angel   : 秘境に近い、廃線・廃駅スレスレ
+// God     : 完全な秘境・離島・知名度ほぼゼロ
+
+const GOD_STATIONS = new Set([
+  // 離島・フェリー
+  "沖縄県_宮古島","沖縄県_石垣","長崎県_対馬","長崎県_五島",
+  "鹿児島県_種子島","鹿児島県_屋久島",
+  // 廃線・秘境
+  "島根県_三江線跡","岩手県_遠野","北海道_留萌","北海道_深川",
+  "高知県_土佐くろしお鉄道宿毛","高知県_大歩危","徳島県_海部",
+  "山形県_新庄","秋田県_男鹿","岩手県_久慈","青森県_大湊",
+  "島根県_津和野","山口県_東萩","鳥取県_若桜","福井県_東尋坊",
+  "北海道_稚内","北海道_網走","宮崎県_高鍋","宮崎県_田野",
+  "長野県_辰野","岐阜県_白川口","三重県_熊野市","三重県_尾鷲",
+  "和歌山県_串本","和歌山県_新宮","高知県_窪川","愛媛県_宇和島",
+  "鳥取県_浜坂","島根県_益田","山口県_長門市",
+]);
+const ANGEL_STATIONS = new Set([
+  "北海道_室蘭","北海道_滝川","北海道_富良野","北海道_釧路","北海道_帯広","北海道_北見",
+  "青森県_鰺ヶ沢","青森県_浅虫温泉","岩手県_宮古","岩手県_釜石","岩手県_二戸",
+  "秋田県_大館","秋田県_能代","秋田県_鷹ノ巣","秋田県_田沢湖",
+  "山形県_長井","山形県_上山","福島県_喜多方","福島県_猪苗代","福島県_原ノ町",
+  "茨城県_鹿島神宮","茨城県_龍ヶ崎市","栃木県_真岡","栃木県_矢板",
+  "群馬県_沼田","群馬県_館林","群馬県_富岡","埼玉県_秩父",
+  "千葉県_館山","千葉県_銚子","新潟県_柏崎","新潟県_六日町","新潟県_糸魚川",
+  "富山県_城端","富山県_氷見","石川県_能登中島","石川県_穴水","石川県_輪島","石川県_珠洲",
+  "福井県_大野","福井県_小浜","福井県_若狭高浜","山梨県_身延",
+  "長野県_飯田","長野県_大町","長野県_信濃大町","岐阜県_飛騨古川",
+  "静岡県_下田","静岡県_浜名湖佐久米","三重県_志摩磯部","三重県_鳥羽",
+  "和歌山県_加太","鳥取県_赤碕","鳥取県_大山口","島根県_宍道",
+  "岡山県_笠岡","山口県_防府","徳島県_牟岐","徳島県_勝浦",
+  "高知県_須崎","高知県_佐川","愛媛県_八幡浜","愛媛県_内子",
+  "香川県_観音寺","香川県_三豊","熊本県_三角","熊本県_人吉","熊本県_水俣",
+  "大分県_豊後竹田","宮崎県_日南","鹿児島県_枕崎","鹿児島県_出水",
+  "沖縄県_名護",
+]);
+const SECRET_STATIONS = new Set([
+  "北海道_登別","北海道_苫小牧","北海道_江別","北海道_千歳",
+  "青森県_野辺地","青森県_三沢","岩手県_花巻","岩手県_北上",
+  "秋田県_横手","秋田県_湯沢","秋田県_大曲","山形県_酒田","山形県_天童",
+  "福島県_白河","福島県_須賀川","福島県_西若松",
+  "茨城県_筑波山","茨城県_古河","栃木県_鹿沼","栃木県_黒磯",
+  "群馬県_桐生","群馬県_渋川","群馬県_安中榛名","埼玉県_熊谷",
+  "千葉県_木更津","千葉県_市川","新潟県_直江津","新潟県_村上","新潟県_十日町",
+  "富山県_砺波","富山県_宇奈月温泉","富山県_立山","石川県_羽咋",
+  "福井県_武生","福井県_鯖江","福井県_芦原温泉","山梨県_都留市",
+  "長野県_小諸","長野県_岡谷","岐阜県_美濃太田","岐阜県_土岐市",
+  "静岡県_焼津","静岡県_島田","三重県_松阪","三重県_桑名",
+  "滋賀県_信楽","滋賀県_甲南","奈良県_桜井","奈良県_葛城山口","奈良県_下市口",
+  "和歌山県_御坊","和歌山県_紀伊田辺","和歌山県_紀の川",
+  "鳥取県_智頭","鳥取県_八頭高校前","島根県_安来",
+  "岡山県_新見","岡山県_高梁","岡山県_和気","広島県_三次","広島県_竹原",
+  "山口県_岩国","徳島県_板野","徳島県_脇町","香川県_琴平","香川県_高瀬",
+  "愛媛県_伊予市","愛媛県_大洲","高知県_後免",
+  "佐賀県_多久","佐賀県_小城","長崎県_早岐","長崎県_松浦",
+  "熊本県_宇土","大分県_佐伯","大分県_臼杵","宮崎県_日向市","宮崎県_小林",
+  "鹿児島県_霧島神宮","沖縄県_牧志","沖縄県_小禄",
+]);
+const RARE_STATIONS = new Set([
+  // 観光地・温泉・空港
+  "北海道_新千歳空港","北海道_函館","北海道_小樽","北海道_旭川",
+  "秋田県_角館","山形県_米沢","山形県_鶴岡","福島県_会津若松",
+  "東京都_浅草","東京都_原宿","東京都_恵比寿","東京都_新木場","東京都_葛西臨海公園","東京都_奥多摩",
+  "神奈川県_鎌倉","神奈川県_江ノ島","神奈川県_箱根湯本","神奈川県_元町・中華街",
+  "埼玉県_秩父","千葉県_成田空港","山梨県_富士山","山梨県_河口湖",
+  "長野県_軽井沢","長野県_松本","静岡県_熱海","静岡県_下田",
+  "京都府_嵐山","京都府_伏見稲荷","京都府_宇治","京都府_天橋立",
+  "兵庫県_有馬温泉","奈良県_近鉄奈良","奈良県_吉野","和歌山県_高野山",
+  "鳥取県_鳥取","島根県_出雲市","島根県_出雲大社前","島根県_石見銀山",
+  "岡山県_倉敷","広島県_宮島口","広島県_宮島","山口県_萩","山口県_津和野",
+  "愛媛県_松山","高知県_高知","大分県_由布院","熊本県_阿蘇",
+  "鹿児島県_指宿","宮崎県_青島","沖縄県_首里","沖縄県_那覇空港","沖縄県_おもろまち",
+  "長崎県_ハウステンボス","佐賀県_武雄温泉","佐賀県_嬉野温泉",
+  "愛知県_中部国際空港","大阪府_関西空港","福岡県_北九州空港",
+  "岐阜県_高山","富山県_黒部宇奈月温泉","石川県_金沢","福井県_敦賀",
+]);
+// Common: 大都市ターミナル・誰でも知ってる駅
+const COMMON_STATIONS = new Set([
+  "東京都_東京","東京都_新宿","東京都_渋谷","東京都_池袋","東京都_秋葉原","東京都_上野",
+  "東京都_品川","東京都_新橋","東京都_有楽町","東京都_銀座","東京都_目黒","東京都_五反田",
+  "東京都_大崎","東京都_新大久保","東京都_三鷹","東京都_吉祥寺","東京都_立川","東京都_八王子",
+  "大阪府_大阪","大阪府_梅田","大阪府_なんば","大阪府_新大阪","大阪府_天王寺",
+  "大阪府_難波","大阪府_本町","大阪府_淀屋橋","大阪府_京橋","大阪府_鶴橋","大阪府_豊中",
+  "神奈川県_横浜","神奈川県_川崎","神奈川県_藤沢","神奈川県_海老名","神奈川県_相模大野","神奈川県_大和","神奈川県_横須賀","神奈川県_平塚","神奈川県_茅ヶ崎",
+  "愛知県_名古屋","愛知県_金山","愛知県_栄","愛知県_豊橋","愛知県_岡崎","愛知県_春日井","愛知県_刈谷","愛知県_犬山","愛知県_一宮",
+  "京都府_京都","京都府_四条","京都府_長岡京","京都府_近鉄丹波橋",
+  "兵庫県_三ノ宮","兵庫県_姫路","兵庫県_明石","兵庫県_加古川","兵庫県_西宮","兵庫県_尼崎","兵庫県_芦屋",
+  "北海道_札幌","福岡県_博多","福岡県_天神","宮城県_仙台","広島県_広島",
+  "埼玉県_大宮","埼玉県_浦和","埼玉県_川越","埼玉県_所沢","埼玉県_越谷","埼玉県_川口","埼玉県_春日部",
+  "千葉県_千葉","千葉県_船橋","千葉県_松戸","千葉県_柏","千葉県_成田","千葉県_取手",
+]);
+
+function getStationRank(pref, stationName) {
+  const key = `${pref}_${stationName}`;
+  if(GOD_STATIONS.has(key))    return 'god';
+  if(ANGEL_STATIONS.has(key))  return 'angel';
+  if(SECRET_STATIONS.has(key)) return 'secret';
+  if(RARE_STATIONS.has(key))   return 'rare';
+  if(COMMON_STATIONS.has(key)) return 'common';
+  // 未分類は路線種別で判定
+  const s = (stationCache[pref]||[]).find(x=>x.name===stationName);
+  if(!s) return 'uncommon';
+  const line = s.line||'';
+  if(line.includes('新幹線')) return 'uncommon';
+  if(line.includes('フェリー')||line.includes('廃線')) return 'angel';
+  if(line.includes('JR')) return 'epic';
+  if(line.includes('メトロ')||line.includes('地下鉄')||line.includes('モノレール')) return 'uncommon';
+  return 'epic';
+}
+
+function drawRank() {
+  let r = Math.random() * RANK_TOTAL;
+  for(const k of RANK_KEYS) { r -= RANKS[k].weight; if(r<=0) return k; }
+  return 'common';
+}
+
+// ===== 抽選 =====
+function pickFromPool(pref, stations, targetRank) {
+  const pool = stations.filter(s => getStationRank(pref, s.name) === targetRank);
+  const src = pool.length ? pool : stations;
+  const weighted = [];
+  src.forEach(s => {
+    const id=`${pref}_${s.name}`;
+    const n=state.cleared[id]?1:10;
+    for(let i=0;i<n;i++) weighted.push(s);
+  });
+  return weighted[Math.floor(Math.random()*weighted.length)];
+}
+
+async function drawGacha() {
+  if(!state.selectedPref){showToast("都道府県を選んでください");return;}
+  if(state.cards.length>=8){showToast("カードが満杯です！");return;}
+
+  // ローディング表示
+  const btn = document.getElementById('gachaBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ 駅データ取得中...';
+
+  const stations = await fetchStations(state.selectedPref);
+  btn.disabled = false;
+  btn.textContent = '🎲 ガチャを引く';
+
+  if(!stations.length){showToast("駅データの取得に失敗しました");return;}
+
+  const rank = drawRank();
+  const s = pickFromPool(state.selectedPref, stations, rank);
+  if(!s){showToast("この都道府県に駅データがありません");return;}
+  state.pendingCard = {station:s, pref:state.selectedPref, rank};
+  showGachaFlash(rank);
+}
+
+function showGachaFlash(rank) {
+  const R = RANKS[rank];
+  const flash = document.getElementById('gachaFlash');
+  const txt = document.getElementById('flashRankText');
+  // クラスリセット
+  flash.className = 'gacha-flash';
+  txt.className = 'flash-rank-text';
+  flash.classList.add('show', `fl-${R.cls}`);
+  txt.classList.add(`fl-${R.cls}`);
+  txt.textContent = R.label;
+  spawnFlashParticles(rank);
+}
+
+function spawnFlashParticles(rank) {
+  const container = document.getElementById('flashParticles');
+  container.innerHTML = '';
+  const R = RANKS[rank];
+  const colors = {
+    common:['#888'],uncommon:['#4cff4c','#88ff88'],epic:['#bf7fff','#9933ff'],
+    rare:['#4fb8ff','#0066ff','#ffffff'],secret:['#ffcc00','#ff8800','#ffffff'],
+    angel:['#ff80cc','#ff00ff','#ffffff','#ffaadd'],
+    god:['#ffffff','#ffcc00','#ff6600','#ff0000','#ff66ff','#00ffff'],
+  };
+  const cols = colors[rank]||['#fff'];
+  for(let i=0;i<R.particles;i++){
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      el.style.cssText=`position:absolute;width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;
+        left:${Math.random()*100}%;top:${Math.random()*100}%;
+        background:${cols[Math.floor(Math.random()*cols.length)]};
+        border-radius:${Math.random()>.5?'50%':'2px'};
+        animation:cfall ${1+Math.random()*2}s ease-out forwards;
+        opacity:0.9;`;
+      container.appendChild(el);
+    }, i*40);
+  }
+}
+
+function showGachaResult() {
+  document.getElementById('gachaFlash').classList.remove('show');
+  document.getElementById('flashParticles').innerHTML='';
+  if(!state.pendingCard) return;
+  const {station:s, pref, rank} = state.pendingCard;
+  const R = RANKS[rank];
+  // バッジ
+  const badge = document.getElementById('resultRankBadge');
+  badge.textContent = `${R.emoji} ${R.label}`;
+  badge.className = `rank-badge rank-${R.cls}`;
+  // カード
+  const card = document.getElementById('resultCard');
+  card.className = `result-card r-${R.cls}`;
+  document.getElementById('resultName').textContent = s.name;
+  document.getElementById('resultLine').textContent = s.line;
+  document.getElementById('resultPref').textContent = pref;
+  document.getElementById('gachaResult').classList.add('show');
+}
+
+function acceptCard() {
+  if(!state.pendingCard) return;
+  const now = new Date();
+  state.cards.push({station:state.pendingCard.station, pref:state.pendingCard.pref, rank:state.pendingCard.rank, issuedDate:fmtDate(now)});
+  saveState();
+  closeGachaResult();
+  renderCards(); renderCapDots(); updateHeaderCount();
+  showToast(`${state.pendingCard.station.name}駅のカードを取得！`);
+  state.pendingCard = null;
+  showPage('home');
+}
+
+function closeGachaResult() {
+  document.getElementById('gachaResult').classList.remove('show');
+  state.pendingCard = null;
+}
+
+function removeCard(idx) {
+  const removing = state.cards[idx];
+  if(state.activeCard === removing) {
+    stopGPS();
+    state.activeCard = null;
+    document.getElementById('mapSelectHint').style.display='block';
+    document.getElementById('mapContent').style.display='none';
+  }
+  state.cards.splice(idx,1); saveState(); renderCards(); renderCapDots(); updateHeaderCount();
+}
+
+// ===== GPS =====
+function startGPS() {
+  if(!navigator.geolocation){showToast("このブラウザはGPS非対応です");return;}
+  if(state.gpsWatch) navigator.geolocation.clearWatch(state.gpsWatch);
+  document.getElementById('gpsStatus').className='gps-status active';
+  document.getElementById('gpsStatus').innerHTML='<div class="pulse-dot"></div> GPS追跡中...';
+  state.gpsWatch = navigator.geolocation.watchPosition(
+    pos => { state.currentPos={lat:pos.coords.latitude,lng:pos.coords.longitude}; updateMapDistance(); },
+    err => { document.getElementById('gpsStatus').className='gps-status inactive'; document.getElementById('gpsStatus').innerHTML='⚠️ GPS取得エラー'; showToast("位置情報の取得を許可してください"); },
+    {enableHighAccuracy:true, timeout:10000, maximumAge:5000}
+  );
+}
+
+function stopGPS() {
+  if(state.gpsWatch){navigator.geolocation.clearWatch(state.gpsWatch); state.gpsWatch=null;}
+  document.getElementById('gpsStatus').className='gps-status inactive';
+  document.getElementById('gpsStatus').innerHTML='⚡ GPS停止中';
+  state.currentPos=null;
+  document.getElementById('mapDistance').textContent='—';
+  document.getElementById('mapDistance').className='gps-value far';
+  document.getElementById('distBar').style.width='0%';
+}
+
+function calcDist(lat1,lng1,lat2,lng2) {
+  const R=6371000, dLat=(lat2-lat1)*Math.PI/180, dLng=(lng2-lng1)*Math.PI/180;
+  const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+function updateMapDistance() {
+  if(!state.activeCard||!state.activeCard.station||!state.currentPos) return;
+  const s=state.activeCard.station;
+  const d=calcDist(state.currentPos.lat,state.currentPos.lng,s.lat,s.lng);
+  const el=document.getElementById('mapDistance');
+  const bar=document.getElementById('distBar');
+  const pct = Math.min(100, Math.max(0, (1-d/5000)*100));
+  bar.style.width=pct+'%';
+  if(d<150){el.textContent=`${Math.round(d)}m ← 範囲内！`;el.className='gps-value near'; triggerClear();}
+  else if(d<1000){el.textContent=`${Math.round(d)}m`;el.className='gps-value near';}
+  else{el.textContent=`${(d/1000).toFixed(1)}km`;el.className='gps-value far';}
+}
+
+function triggerClear() {
+  if(!state.activeCard) return;
+  const card = state.activeCard;
+  state.activeCard = null; // 先にnullにしてGPSコールバックの多重発火を防ぐ
+  stopGPS();
+  const station=card.station, pref=card.pref;
+  const cardIdx=state.cards.indexOf(card);
+  if(cardIdx!==-1) state.cards.splice(cardIdx,1);
+  state.cleared[`${pref}_${station.name}`]={date:fmtDate(new Date()),line:station.line};
+  saveState();
+  document.getElementById('clearStation').textContent=`${station.name}駅`;
+  document.getElementById('clearOverlay').classList.add('show');
+  renderCards(); renderCapDots(); updateHeaderCount(); renderZukan();
+  spawnConfetti();
+}
+
+function closeClear() {
+  document.getElementById('clearOverlay').classList.remove('show');
+  showPage('zukan');
+}
+
+function spawnConfetti() {
+  const colors=['#00c6ff','#ff6b35','#00ff88','#ffdd00','#ff69b4'];
+  for(let i=0;i<30;i++) setTimeout(()=>{
+    const el=document.createElement('div'); el.className='confetti';
+    el.style.cssText=`left:${Math.random()*100}vw;background:${colors[Math.floor(Math.random()*5)]};animation-duration:${2+Math.random()*2}s;border-radius:${Math.random()>.5?'50%':'0'}`;
+    document.body.appendChild(el); setTimeout(()=>el.remove(),4000);
+  },i*80);
+}
+
+// ===== レンダリング =====
+function renderPrefList() {
+  const list=document.getElementById('prefList');
+  list.innerHTML = REGIONS.map(r=>`
+    <div class="region-group">
+      <div class="region-label">${r.label}</div>
+      <div class="pref-row">
+        ${r.prefs.map(p=>`
+          <button class="pref-btn${state.selectedPref===p?' selected':''}" onclick="selectPref('${p}')">
+            ${p.replace(/[都道府県]/g,'')}
+          </button>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function selectPref(pref) {
+  state.selectedPref=pref; renderPrefList();
+}
+
+function renderCapDots() {
+  document.getElementById('capDots').innerHTML=Array.from({length:8},(_,i)=>`<div class="cap-dot${i<state.cards.length?' filled':''}"></div>`).join('');
+  document.getElementById('gachaBtn').disabled=state.cards.length>=8;
+}
+
+function renderCards() {
+  const grid=document.getElementById('cardsGrid');
+  if(!state.cards.length){
+    grid.innerHTML=`<div class="empty-state"><div class="ei">🎴</div><p>カードがありません<br>抽選タブから駅を引こう！</p></div>`;
+    return;
+  }
+  grid.innerHTML=state.cards.map((c,i)=>{
+    const isNav=state.activeCard===c;
+    const rank=c.rank||'common';
+    const R=RANKS[rank];
+    return `<div class="mission-card r-${R.cls}${isNav?' navigating':''}">
+      <div class="card-top">
+        <div style="display:flex;flex-direction:column;gap:4px;flex-shrink:0">
+          <div class="card-pref">${c.pref}</div>
+          <div class="rank-badge rank-${R.cls}" style="font-size:9px;padding:2px 6px">${R.emoji} ${R.label}</div>
+        </div>
+        <div class="card-station">${c.station.name}<span>駅</span><small>${c.station.line}</small></div>
+        <div class="card-dismiss" onclick="removeCard(${i})">✕</div>
+      </div>
+      <div class="card-bottom">
+        ${isNav?`<div class="clear-badge">📡 ナビ中</div>`:`<button class="nav-btn" onclick="openMap(${i})">🗺️ ナビ開始</button>`}
+        <div class="card-expires">⏱ ${c.issuedDate}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openMap(idx) {
+  state.activeCard=state.cards[idx];
+  const s=state.activeCard.station;
+  document.getElementById('mapStation').textContent=s.name+'駅';
+  document.getElementById('mapLine').textContent=s.line;
+  document.getElementById('mapDistance').textContent='—';
+  document.getElementById('mapSelectHint').style.display='none';
+  document.getElementById('mapContent').style.display='block';
+  renderCards(); showPage('map');
+}
+
+function updateHeaderCount() {
+  document.getElementById('cardCount').textContent=`${state.cards.length}/8`;
+}
+
+function renderZukan() {
+  const clearedCount = Object.keys(state.cleared).length;
+  document.getElementById('statCleared').textContent = clearedCount;
+  document.getElementById('statTotal').textContent = '...';
+  document.getElementById('statRate').textContent = '...';
+  renderZukanPrefGrid();
+}
+
+function renderZukanPrefGrid() {
+  const grid = document.getElementById('prefGridZukan');
+  grid.innerHTML = ALL_PREFS.map(p => {
+    const cleared = Object.keys(state.cleared).filter(k => k.startsWith(p+'_')).length;
+    return `<div class="pref-chip" onclick="openZukanDetail('${p}')">
+      ${p.replace(/[都道府県]/g,'')}
+      <span class="chip-count">${cleared > 0 ? cleared+'✅' : '—'}</span>
+    </div>`;
+  }).join('');
+}
+
+async function openZukanDetail(pref) {
+  document.getElementById('zukanDetailTitle').textContent = pref;
+  document.getElementById('zukanDetailSub').textContent = '読み込み中...';
+  document.getElementById('zukanList').innerHTML = '<div style="text-align:center;padding:30px;color:var(--muted)">⏳ 駅データ取得中...</div>';
+  document.getElementById('zukanTop').style.display = 'none';
+  document.getElementById('zukanDetail').style.display = 'block';
+
+  const stations = await fetchStations(pref);
+  const cleared = stations.filter(s => state.cleared[`${pref}_${s.name}`]).length;
+  document.getElementById('zukanDetailSub').textContent = `${cleared}/${stations.length}駅クリア`;
+
+  // 全駅数を統計に反映（キャッシュ済み都道府県の合計）
+  const totalKnown = Object.values(stationCache).reduce((a,b)=>a+b.length,0);
+  const clearedCount = Object.keys(state.cleared).length;
+  if(totalKnown > 0) {
+    document.getElementById('statTotal').textContent = totalKnown + '+';
+    document.getElementById('statRate').textContent = Math.round(clearedCount/totalKnown*100) + '%';
+  }
+
+  document.getElementById('zukanList').innerHTML = stations.map((s,i) => {
+    const c = state.cleared[`${pref}_${s.name}`];
+    const rank = getStationRank(pref, s.name);
+    const R = RANKS[rank];
+    return `<div class="zukan-item${c?' cleared':''}">
+      <div class="zukan-num">${String(i+1).padStart(3,'0')}</div>
+      <div style="flex:1">
+        <div class="zukan-name${c?'':' mystery'}">${c?s.name+'駅':'？？？'}</div>
+        <div class="zukan-line">${c?s.line:'???'}</div>
+      </div>
+      ${c
+        ? `<div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px">
+             <div class="rank-badge rank-${R.cls}" style="font-size:9px;padding:2px 6px">${R.emoji}</div>
+             <div class="zukan-date">${c.date}</div>
+           </div>`
+        : `<div class="rank-badge rank-${R.cls}" style="font-size:9px;padding:2px 6px;opacity:0.35">?</div>`
+      }
+      <div class="zukan-check">${c?'✅':'⬜'}</div>
+    </div>`;
+  }).join('');
+}
+
+function closeZukanDetail() {
+  document.getElementById('zukanTop').style.display='block';
+  document.getElementById('zukanDetail').style.display='none';
+  renderZukanPrefGrid();
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  document.querySelectorAll('.tab')[['home','gacha','map','zukan'].indexOf(name)].classList.add('active');
+}
+
+function showToast(msg) {
+  const t=document.getElementById('toast'); t.textContent=msg;
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+init();
+</script>
+</body>
+</html>
